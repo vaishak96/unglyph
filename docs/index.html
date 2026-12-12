@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>unglyph: legacy-font Indian PDFs, back to real Unicode</title>
+<meta name="description" content="unglyph turns the garbage text in legacy-font Indian PDFs (Nudi, Baraha and more) back into real Unicode. It reads the font of every text run and converts only the legacy ones. Open source, Apache-2.0.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23F1EBE3'/%3E%3Crect x='28' y='16' width='44' height='64' rx='20' fill='none' stroke='%23161616' stroke-width='6'/%3E%3Cpath d='M0 84h100' stroke='%23E2601E' stroke-width='12'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+Kannada:wght@500&family=Noto+Serif+Devanagari:wght@500&family=Noto+Serif+Tamil:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F1EBE3;--paper2:#E9E1D6;--ink:#161616;--soft:#5a554f;--orange:#E2601E;--sky:#d9e4ea;
+  --serif:'Instrument Serif',Georgia,serif;--mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;
+  --kn:'Noto Serif Kannada',serif;--dv:'Noto Serif Devanagari',serif;--ta:'Noto Serif Tamil',serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink);font-family:var(--mono);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}
+.wrap{max-width:1320px;margin:0 auto;padding:0 clamp(20px,4vw,56px)}
+.tick{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
+
+/* header */
+header{display:flex;align-items:center;justify-content:space-between;padding:26px 0}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-size:26px;text-decoration:none}
+.logo svg{width:22px;height:30px}
+nav{display:flex;gap:26px;font-size:13px}
+nav a{text-decoration:none;border-bottom:1.5px solid transparent;padding-bottom:2px;transition:border-color .2s}
+nav a:hover{border-color:var(--orange)}
+nav .gh{border:1.5px solid var(--ink);border-radius:99px;padding:7px 16px}
+nav .gh:hover{background:var(--ink);color:var(--paper)}
+
+/* hero */
+.hero h1{font-family:var(--serif);font-weight:400;font-size:clamp(46px,8.4vw,128px);line-height:.95;letter-spacing:-.01em;margin-top:clamp(16px,4vh,48px)}
+.hero h1 em{color:var(--orange)}
+.hero .sub{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:20px 40px;margin-top:22px}
+.hero p{font-size:15px;line-height:1.6;max-width:560px}
+.hero .btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;font:500 14px var(--mono);text-decoration:none;border:1.5px solid var(--ink);border-radius:99px;padding:12px 22px;transition:background .2s,color .2s}
+.btn.solid{background:var(--ink);color:var(--paper)}
+.btn:hover{background:var(--orange);border-color:var(--orange);color:var(--paper)}
+
+/* plane */
+.plane{position:relative;margin-top:clamp(28px,6vh,64px);height:clamp(300px,44vw,560px);overflow:hidden}
+.plane svg.body{position:absolute;inset:0;width:100%;height:100%}
+.cloud{position:absolute;left:-2%;top:2%;width:clamp(90px,12vw,190px);animation:drift 26s linear infinite alternate}
+@keyframes drift{to{transform:translateX(24vw)}}
+.windows{position:absolute;left:7%;right:14%;top:17%;display:flex;gap:clamp(12px,2.6vw,40px);animation:bob 7s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-3px)}}
+.win{position:relative;width:clamp(54px,7.2vw,112px);aspect-ratio:.8;border:2.5px solid var(--ink);border-radius:42%;background:var(--paper);display:grid;place-items:center}
+.win::before{content:'';position:absolute;inset:7px;border:1.5px solid var(--ink);border-radius:40%;background:var(--sky)}
+.win::after{content:'';position:absolute;left:16%;right:16%;top:9px;height:12%;border-radius:50% 50% 0 0;background:var(--ink);opacity:.85}
+.win span{position:relative;z-index:1;text-align:center;line-height:1.1;grid-area:1/1;transition:opacity .5s}
+.win .old{font:500 clamp(9px,.95vw,14px) var(--mono);color:var(--soft);animation:old 9s infinite}
+.win .new{font-size:clamp(17px,2.2vw,32px);opacity:0;animation:new 9s infinite}
+.win .new.kn{font-family:var(--kn)}.win .new.dv{font-family:var(--dv)}.win .new.ta{font-family:var(--ta);font-size:clamp(12px,1.45vw,21px)}
+.win.hot .new{color:var(--orange)}
+.win:nth-child(2) span{animation-delay:.6s}.win:nth-child(3) span{animation-delay:1.2s}.win:nth-child(4) span{animation-delay:1.8s}.win:nth-child(5) span{animation-delay:2.4s}.win:nth-child(6) span{animation-delay:3s}.win:nth-child(7) span{animation-delay:3.6s}.win:nth-child(8) span{animation-delay:4.2s}
+@keyframes old{0%,30%{opacity:1}38%,92%{opacity:0}100%{opacity:1}}
+@keyframes new{0%,30%{opacity:0;transform:translateY(6px)}38%,92%{opacity:1;transform:none}100%{opacity:0}}
+.caption{display:flex;justify-content:space-between;gap:16px;margin-top:14px}
+
+/* boarding passes */
+section{padding:clamp(72px,10vw,140px) 0}
+h2{font-family:var(--serif);font-weight:400;font-size:clamp(36px,5.4vw,76px);line-height:1}
+h2 em{color:var(--orange)}
+.lead{font-size:15px;line-height:1.65;max-width:620px;margin-top:18px;color:#2b2925}
+.passes{display:grid;grid-template-columns:1fr;gap:22px;margin-top:48px}
+.pass{display:grid;grid-template-columns:1fr auto;border:2px solid var(--ink);border-radius:22px;background:var(--paper);overflow:hidden;position:relative}
+.pass .main{padding:22px 24px;display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:end}
+.pass .lbl{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);margin-bottom:6px}
+.pass .from code{font:500 clamp(18px,2vw,24px) var(--mono);word-break:break-all}
+.pass .to .w{font-size:clamp(22px,2.3vw,34px);line-height:1.2;white-space:nowrap}
+.pass .to .w.kn{font-family:var(--kn)}.pass .to .w.dv{font-family:var(--dv)}.pass .to .w.ta{font-family:var(--ta)}
+.pass .arrow{padding-bottom:6px}
+.pass .arrow svg{width:52px;height:20px}
+.pass .font{font-size:12px;color:var(--soft);margin-top:6px}
+.pass .stub{border-left:2px dashed var(--ink);padding:22px 20px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:10px;background:var(--paper2);min-width:96px}
+.pass .stub b{font:400 30px var(--serif)}
+.pass .stub .bar{width:58px;height:34px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 5px,transparent 5px 8px)}
+.pass::before,.pass::after{content:'';position:absolute;right:calc(96px + 20px*2 - 12px);width:22px;height:22px;border-radius:50%;background:var(--paper);border:2px solid var(--ink)}
+.pass::before{top:-12px}.pass::after{bottom:-12px}
+.pass.orange .stub{background:var(--orange);color:var(--paper)}
+.pass.orange .stub .bar{background:repeating-linear-gradient(90deg,var(--paper) 0 2px,transparent 2px 4px,var(--paper) 4px 5px,transparent 5px 8px)}
+
+/* how */
+.how{border-top:2px solid var(--ink)}
+.steps{display:grid;grid-template-columns:1fr;gap:0;margin-top:48px;border:2px solid var(--ink);border-radius:22px;overflow:hidden}
+.step{padding:28px 26px;border-bottom:2px solid var(--ink);display:flex;flex-direction:column;gap:12px}
+.step:last-child{border-bottom:none}
+.step .n{font:400 54px/1 var(--serif);color:var(--orange)}
+.step h3{font:400 30px/1.05 var(--serif)}
+.step p{font-size:14px;line-height:1.6;color:#2b2925}
+.term{margin-top:32px;background:var(--ink);color:var(--paper);border-radius:18px;padding:22px 24px;overflow-x:auto}
+.term pre{font:13.5px/1.75 var(--mono)}
+.term .p{color:var(--orange)}.term .c{opacity:.55}
+.term .kn{font-family:var(--kn)}
+.pair{margin-top:28px;font-size:14px;line-height:1.6}
+.pair a{border-bottom:1.5px solid var(--orange);text-decoration:none}
+
+/* cta */
+.cta{background:var(--orange);color:var(--paper);position:relative;overflow:hidden;padding:clamp(80px,11vw,160px) 0}
+.cta::before{content:'';position:absolute;left:0;right:0;top:28px;border-top:3px dotted rgba(241,235,227,.6)}
+.cta::after{content:'';position:absolute;left:0;right:0;bottom:28px;border-top:3px dotted rgba(241,235,227,.6)}
+.cta h2{color:var(--paper);max-width:14ch}
+.cta .btn{border-color:var(--paper);color:var(--paper)}
+.cta .btn.solid{background:var(--paper);color:var(--ink)}
+.cta .btn:hover{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.cta .row{display:flex;flex-wrap:wrap;gap:28px 48px;justify-content:space-between;align-items:flex-end}
+footer{padding:28px 0 36px;font-size:12px;line-height:1.6;color:var(--soft)}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
+
+@media (min-width:760px){
+  .passes{grid-template-columns:1fr 1fr}
+  .steps{grid-template-columns:repeat(3,1fr)}
+  .step{border-bottom:none;border-right:2px solid var(--ink)}
+  .step:last-child{border-right:none}
+}
+@media (max-width:759px){
+  nav a:not(.gh){display:none}
+  .windows .win:nth-child(n+5){display:none}
+  .windows{right:6%;left:5%;gap:10px}
+  .pass .main{grid-template-columns:1fr;gap:8px}
+  .pass .arrow{display:none}
+  .pass::before,.pass::after{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.win .old{opacity:0}.win .new{opacity:1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="#top" aria-label="unglyph home"><svg viewBox="0 0 22 30" aria-hidden="true"><rect x="2" y="2" width="18" height="26" rx="8" fill="none" stroke="#161616" stroke-width="2.4"/><rect x="5.5" y="5.5" width="11" height="19" rx="5" fill="#d9e4ea" stroke="#161616" stroke-width="1.2"/><path d="M0 27h22" stroke="#E2601E" stroke-width="3"/></svg>unglyph</a>
+    <nav aria-label="Sections"><a href="#passes">Before / after</a><a href="#how">How it works</a><a href="#board">Install</a><a class="gh" href="https://github.com/vaishak96/unglyph">GitHub</a></nav>
+  </header>
+</div>
+
+<main class="hero" id="top">
+  <div class="wrap">
+    <p class="tick">Legacy-font Indian PDFs · Kannada · Hindi · Tamil</p>
+    <h1>Every script gets<br>a <em>window seat.</em></h1>
+    <div class="sub">
+      <p>Copy text from an old Karnataka government PDF and you get <code>ªÀÄvÀÄÛ</code> instead of ಮತ್ತು. The PDF was typed in a legacy font. unglyph reads the font behind every run of text and turns the legacy ones back into real Unicode.</p>
+      <div class="btns"><a class="btn solid" href="#board">Get started</a><a class="btn" href="https://github.com/vaishak96/unglyph">Source</a></div>
+    </div>
+  </div>
+
+  <div class="plane" aria-label="Illustration: an airliner whose windows show garbled legacy text turning into Kannada and Hindi words">
+    <svg class="cloud" viewBox="0 0 200 90" aria-hidden="true"><path d="M20 80c-14 0-18-20-4-26 0-20 26-26 36-12 8-22 44-24 52 0 18-8 38 4 34 22 16 0 20 16 8 16z" fill="#e4ecf0" stroke="#161616" stroke-width="2"/></svg>
+    <svg class="body" viewBox="0 0 1600 560" preserveAspectRatio="xMinYMid slice" aria-hidden="true">
+      <line x1="0" y1="64" x2="1600" y2="64" stroke="#161616" stroke-width="3" stroke-dasharray="2 14" stroke-linecap="round"/>
+      <line x1="0" y1="300" x2="1600" y2="300" stroke="#161616" stroke-width="3" stroke-dasharray="2 14" stroke-linecap="round"/>
+      <line x1="0" y1="326" x2="1600" y2="326" stroke="#161616" stroke-width="2"/>
+      <rect x="0" y="392" width="1600" height="64" fill="#E2601E"/>
+      <path d="M1250 30c40 110 44 260 6 420" fill="none" stroke="#161616" stroke-width="2.5"/>
+      <path d="M1272 40c40 110 44 260 6 420" fill="none" stroke="#161616" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round"/>
+      <rect x="1330" y="150" width="70" height="110" rx="12" fill="none" stroke="#161616" stroke-width="2.5"/>
+      <path d="M220 560c10-80 60-150 170-170 300-30 640-30 980 40 60 14 90 40 110 70v60z" fill="#F1EBE3" stroke="#161616" stroke-width="3"/>
+      <path d="M260 560c14-60 50-110 130-130 280-30 600-20 900 30" fill="none" stroke="#161616" stroke-width="2"/>
+      <path d="M520 420c20 40 30 90 22 140M860 418c18 46 24 96 16 142M1160 440c14 40 18 84 10 120" fill="none" stroke="#161616" stroke-width="1.6"/>
+      <path d="M560 470h600" stroke="#161616" stroke-width="2.4" stroke-dasharray="2 12" stroke-linecap="round"/>
+      <ellipse cx="150" cy="540" rx="170" ry="110" fill="#F1EBE3" stroke="#161616" stroke-width="3"/>
+      <ellipse cx="120" cy="560" rx="96" ry="80" fill="#161616"/>
+      <path d="M40 470c60-30 160-30 240 10" fill="none" stroke="#161616" stroke-width="2"/>
+    </svg>
+    <div class="windows">
+      <div class="win hot"><span class="old">ªÀÄvÀÄÛ</span><span class="new kn">ಮತ್ತು</span></div>
+      <div class="win"><span class="old">fgUnh</span><span class="new dv">हिन्दी</span></div>
+      <div class="win"><span class="old">jkpo;</span><span class="new ta">தமிழ்</span></div>
+      <div class="win"><span class="old">PÀ£ÀßqÀ</span><span class="new kn">ಕನ್ನಡ</span></div>
+      <div class="win"><span class="old">Hkkjr</span><span class="new dv">भारत</span></div>
+      <div class="win"><span class="old">ehL</span><span class="new ta">நாடு</span></div>
+      <div class="win"><span class="old">¥Àæw</span><span class="new kn">ಪ್ರತಿ</span></div>
+      <div class="win"><span class="old">QÃwð</span><span class="new kn">ಕೀರ್ತಿ</span></div>
+    </div>
+  </div>
+  <div class="wrap caption"><span class="tick">Boarding as garbage, landing as text</span><span class="tick">No OCR · CPU only</span></div>
+</main>
+
+<section id="passes">
+  <div class="wrap">
+    <h2>Same bytes,<br><em>right letters.</em></h2>
+    <p class="lead">Legacy Indian fonts drew native letters on top of Latin-1 code points. The page looks right; the text layer does not. unglyph maps those code points back, cluster by cluster.</p>
+    <div class="passes">
+      <article class="pass orange"><div class="main"><div class="from"><div class="lbl">From · Nudi</div><code>ªÀÄvÀÄÛ</code></div><div class="arrow"><svg viewBox="0 0 52 20"><path d="M0 10h48M40 2l9 8-9 8" fill="none" stroke="#161616" stroke-width="2"/></svg></div><div class="to"><div class="lbl">To · Unicode</div><div class="w kn">ಮತ್ತು</div><div class="font">"and", Kannada</div></div></div><div class="stub"><span class="lbl">Seat</span><b>1A</b><span class="bar"></span></div></article>
+      <article class="pass"><div class="main"><div class="from"><div class="lbl">From · Bamini</div><code>jkpo; ehL</code></div><div class="arrow"><svg viewBox="0 0 52 20"><path d="M0 10h48M40 2l9 8-9 8" fill="none" stroke="#161616" stroke-width="2"/></svg></div><div class="to"><div class="lbl">To · Unicode</div><div class="w ta">தமிழ் நாடு</div><div class="font">"Tamil Nadu", Tamil</div></div></div><div class="stub"><span class="lbl">Seat</span><b>1B</b><span class="bar"></span></div></article>
+      <article class="pass"><div class="main"><div class="from"><div class="lbl">From · Nudi</div><code>PÀ£ÀßqÀ</code></div><div class="arrow"><svg viewBox="0 0 52 20"><path d="M0 10h48M40 2l9 8-9 8" fill="none" stroke="#161616" stroke-width="2"/></svg></div><div class="to"><div class="lbl">To · Unicode</div><div class="w kn">ಕನ್ನಡ</div><div class="font">"Kannada", Kannada</div></div></div><div class="stub"><span class="lbl">Seat</span><b>2A</b><span class="bar"></span></div></article>
+      <article class="pass"><div class="main"><div class="from"><div class="lbl">From · Kruti Dev</div><code>Hkkjr ljdkj</code></div><div class="arrow"><svg viewBox="0 0 52 20"><path d="M0 10h48M40 2l9 8-9 8" fill="none" stroke="#161616" stroke-width="2"/></svg></div><div class="to"><div class="lbl">To · Unicode</div><div class="w dv">भारत सरकार</div><div class="font">"Government of India", Hindi</div></div></div><div class="stub"><span class="lbl">Seat</span><b>2B</b><span class="bar"></span></div></article>
+    </div>
+  </div>
+</section>
+
+<section class="how" id="how">
+  <div class="wrap">
+    <h2>Only the legacy runs<br><em>get converted.</em></h2>
+    <p class="lead">Naive converters rewrite every character, so the English on the page turns to nonsense too. unglyph asks the PDF which font drew each run first.</p>
+    <div class="steps">
+      <div class="step"><span class="n">01</span><h3>Read the fonts</h3><p>PDFium reports the font name behind every character on every page: "Nudi 01 e", "Times New Roman", and so on.</p></div>
+      <div class="step"><span class="n">02</span><h3>Convert legacy runs</h3><p>Runs set in Nudi or Baraha (Kannada), Kruti Dev 010 (Hindi) or Bamini (Tamil) are mapped back to Unicode, with reordering for split vowels and reph.</p></div>
+      <div class="step"><span class="n">03</span><h3>Leave the rest alone</h3><p>English, numbers and text already in Unicode pass through untouched. No font names at all? Opt in to a guess, and it tells you it guessed.</p></div>
+    </div>
+    <div class="term"><pre><span class="p">$</span> unglyph text --font nudi "ªÀÄvÀÄÛ"
+<span class="kn">ಮತ್ತು</span>
+
+<span class="p">$</span> unglyph circular.pdf          <span class="c"># fixed text, page by page</span>
+<span class="p">$</span> unglyph circular.pdf --json   <span class="c"># plus the runs and fonts it saw</span>
+<span class="p">$</span> unglyph fonts                  <span class="c"># supported legacy fonts</span>
+<span class="p">$</span> unglyph scan.pdf --guess       <span class="c"># no font names? opt-in heuristic</span></pre></div>
+    <p class="pair">Not sure a PDF has this problem? <a href="https://vaishak96.github.io/pagetriage/">pagetriage</a> flags junk text layers page by page. unglyph fixes the legacy-font ones.</p>
+  </div>
+</section>
+
+<section class="cta" id="board">
+  <div class="wrap row">
+    <h2>Now boarding: your old PDFs.</h2>
+    <div class="btns" style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn solid" href="https://github.com/vaishak96/unglyph#install">Install</a><a class="btn" href="https://github.com/vaishak96/unglyph">Source</a><a class="btn" href="https://vaishak96.github.io/">The author</a></div>
+  </div>
+</section>
+<footer>
+  <div class="wrap"><span>unglyph v0.1 · Apache-2.0 · built by <a href="https://vaishak96.github.io/">Vaishak D A</a></span><span>Runs on pypdfium2. Glyph tables are MIT / Apache-2.0, sources in DATA_LICENSES.md.</span></div>
+</footer>
+</body>
+</html>
